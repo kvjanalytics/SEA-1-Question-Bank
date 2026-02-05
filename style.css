@@ -1,0 +1,101 @@
+:root {
+    --bg-color: #1a1a1a;
+    --card-bg: #2d2d2d;
+    --primary-blue: #3498db;
+    --accent-green: #2ecc71;
+    --text-main: #ffffff;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+.card {
+    background: var(--card-bg);
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    width: 90%;
+    max-width: 700px;
+    text-align: center;
+    position: relative;
+}
+
+.company-logo {
+    max-width: 300px;
+    margin-bottom: 20px;
+}
+
+/* Home Page Alignment */
+.home-content h1 { font-size: 2.2rem; margin: 10px 0; }
+.exam-meta { margin: 20px 0; color: #bbb; }
+
+.home-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.start-btn {
+    background-color: var(--accent-green);
+    color: white;
+    border: none;
+    padding: 15px 40px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.start-btn:hover { transform: scale(1.05); }
+
+.text-link-btn {
+    background: none;
+    border: none;
+    color: #888;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Transition Overlay */
+#transition-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    border-radius: 15px;
+}
+
+.overlay-content { border: 2px solid var(--primary-blue); padding: 40px; border-radius: 12px; }
+
+/* Quiz Styling */
+.vertical-options button {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    margin: 10px 0;
+    background: #3d3d3d;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.vertical-options button:hover { background: #4d4d4d; }
+.correct { background: #2ecc71 !important; }
+.incorrect { background: #e74c3c !important; }
+.hidden { display: none !important; }

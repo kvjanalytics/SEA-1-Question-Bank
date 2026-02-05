@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R Quiz - Strategist</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --primary-blue: #3498db;
+            --accent-green: #2ecc71;
+            --text-main: #ffffff;
+            --text-dim: #999;
+        }
+        body {
+            background-color: var(--bg-color); color: var(--text-main);
+            font-family: 'Segoe UI', sans-serif; display: flex;
+            justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0;
+        }
+        .card {
+            background: var(--card-bg); padding: 40px; border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); width: 90%;
+            max-width: 650px; text-align: center; border: 1px solid #333;
+        }
+        .company-logo { max-width: 220px; margin-bottom: 20px; }
+        #timer-bar { 
+            background: rgba(52, 152, 219, 0.1); padding: 10px;
+            border-radius: 6px; margin-bottom: 20px; color: var(--primary-blue);
+            font-weight: bold; border: 1px solid var(--primary-blue);
+        }
+        .btn-main {
+            background-color: var(--accent-green); color: white; border: none; 
+            padding: 16px 50px; font-size: 1.1rem; font-weight: bold; 
+            border-radius: 6px; cursor: pointer; margin: 10px 0;
+        }
+        .mod-btn {
+            background-color: #2a2a2a; color: var(--primary-blue); border: 1px solid var(--primary-blue);
+            padding: 15px; width: 100%; margin: 8px 0; border-radius: 6px; cursor: pointer;
+            font-weight: bold; font-size: 1rem; text-align: left;
+        }
+        .mod-btn:hover { background-color: var(--primary-blue); color: white; }
+        .vertical-options button {
+            display: block; width: 100%; padding: 15px; margin: 10px 0;
+            background: #2a2a2a; color: white; border: 1px solid #444;
+            border-radius: 6px; cursor: pointer; text-align: left; font-size: 1rem;
+        }
+        .correct { background: var(--accent-green) !important; border-color: #1e8449 !important; }
+        .incorrect { background: #e74c3c !important; border-color: #c0392b !important; }
+        .hidden { display: none !important; }
+        input[type="text"] {
+            width: 85%; padding: 15px; margin-bottom: 10px; border-radius: 6px;
+            border: 1px solid #444; background: #2a2a2a; color: white; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="quiz-container" class="card">
+        <div id="timer-bar" class="hidden">TIME: <span id="global-timer">10:00</span></div>
+
+        <div id="login-screen">
+            <img src="Strategist Logo 22.png" alt="Strategist Logo" class="company-logo">
+            <h1>Student Login</h1>
+            <input type="text" id="student-name" placeholder="Full Name" required>
+            <input type="text" id="register-num" placeholder="Register Number" required>
+            <br>
+            <button class="btn-main" onclick="showModules()">Continue</button>
+        </div>
+
+        <div id="module-screen" class="hidden">
+            <p style="color:var(--text-dim)">Student: <span id="display-user" style="color:var(--primary-blue)"></span></p>
+            <h2>Select Assessment Module</h2>
+            <button class="mod-btn" onclick="startModule(1)">Module 1: Data Cleaning</button>
+            <button class="mod-btn" onclick="startModule(2)">Module 2: Visualization</button>
+            <button class="mod-btn" onclick="startModule(3)">Module 3: Statistical Testing</button>
+            <button class="mod-btn" onclick="startModule(4)">Module 4: Correlation & Covariance</button>
+            <button class="mod-btn" onclick="startModule(5)">Module 5: Time Series & Index</button>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div style="display: flex; justify-content: space-between; color: var(--text-dim); font-size: 0.85rem; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                <span id="active-mod-name" style="color: var(--primary-blue); font-weight: bold;"></span>
+                <span id="q-count"></span>
+            </div>
+            <h2 id="question-text" style="text-align: left; margin: 25px 0;"></h2>
+            <div id="answer-buttons" class="vertical-options"></div>
+            <button id="next-btn" class="btn-main hidden" style="width: 100%; background: #444;" onclick="nextStep()">Next Question →</button>
+        </div>
+
+        <div id="result-screen" class="hidden">
+            <h1 style="color: var(--accent-green);">Module Complete</h1>
+            <h2 id="final-score" style="font-size: 4rem;"></h2>
+            <p id="sync-text">Syncing to Spreadsheet...</p>
+            <button class="btn-main" onclick="backToModules()" style="width:100%">Back to Module Selection</button>
+        </div>
+    </div>
+
+    <script>
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbzf-KRwUVeTA-JB6Xi8I2R41ZDxx09Gh6gCHWLQxpCUt99KjRhZ1-OhWo6hrbBweebB/exec';
+
+        let studentName = "", regNum = "";
+        let currentModuleQuestions = [];
+        let cur = 0, pts = 0, time = 600, timer;
+
+        const allQuestions = {
+            1: [
+                { q: "A retail company finds several customer phone numbers missing. What should be done first?", a: ["Delete the column", "Fill with zero", "Identify missing values", "Sort data"], c: "Identify missing values" },
+                { q: "Duplicate sales invoices mainly lead to which issue?", a: ["Faster processing", "Incorrect revenue totals", "Better accuracy", "More rows"], c: "Incorrect revenue totals" },
+                { q: "Removing unnecessary spaces from product names belongs to which activity?", a: ["Visualization", "Data formatting", "Forecasting", "Regression"], c: "Data formatting" },
+                { q: "Sales recorded as “₹10,000” and “10000” indicate what type of problem?", a: ["Duplicate issue", "Formatting issue", "Missing value", "Outlier"], c: "Formatting issue" },
+                { q: "Checking negative sales values is part of", a: ["Cleaning", "Regression", "Charting", "Index"], c: "Cleaning" },
+                { q: "Which R function is used to identify missing values?", a: ["mean()", "sum()", "is.na()", "cor()"], c: "is.na()" },
+                { q: "Which R function removes NA values?", a: ["na.omit()", "sum()", "plot()", "cor()"], c: "na.omit()" },
+                { q: "Data cleaning is done before", a: ["Analysis", "Marketing", "Sales", "Hiring"], c: "Analysis" },
+                { q: "Wrong product codes cause", a: ["Higher sales", "Data errors", "Better reports", "Visualization"], c: "Data errors" },
+                { q: "Clean data leads to", a: ["Wrong decisions", "Confusion", "Reliable analysis", "Less profit"], c: "Reliable analysis" },
+                { q: "Why handle missing profit properly?", a: ["Reduce size", "Improve accuracy", "Delete data", "Add rows"], c: "Improve accuracy" },
+                { q: "Outlier in sales data is?", a: ["Repeated value", "Extremely high/low", "Blank cell", "Text"], c: "Extremely high/low" },
+                { q: "Converting “jan” and “JAN” to “Jan” is?", a: ["Sorting", "Standardization", "Plotting", "Testing"], c: "Standardization" },
+                { q: "Sales should be stored as?", a: ["Character", "Logical", "Numeric", "Factor"], c: "Numeric" },
+                { q: "Converting text to date is?", a: ["Cleaning", "Forecasting", "Plotting", "Testing"], c: "Cleaning" },
+                { q: "Salary of 5L vs 30k is?", a: ["Normal", "Duplicate", "Outlier", "Error"], c: "Outlier" },
+                { q: "Removing blank rows improves?", a: ["Marketing", "Data quality", "Advertising", "Sales"], c: "Data quality" },
+                { q: "Removing duplicates improves?", a: ["Profit", "Accuracy", "Graphics", "Coding"], c: "Accuracy" },
+                { q: "Missing profit values affect?", a: ["Advertising", "Analysis results", "Sales", "Customers"], c: "Analysis results" },
+                { q: "Data cleaning occurs?", a: ["After analysis", "Before analysis", "After sales", "During hiring"], c: "Before analysis" }
+            ],
+            2: [
+                { q: "Best chart for comparing categories?", a: ["Time series", "Bar chart", "Linear", "Boxplot"], c: "Bar chart" },
+                { q: "Chart ideal for monthly sales?", a: ["Pie", "Bar", "Line", "Histogram"], c: "Line" },
+                { q: "Pie chart displays?", a: ["Trend", "Proportion", "Error", "Mean"], c: "Proportion" },
+                { q: "Visuals help managers?", a: ["Code", "Understand data", "Print", "Type"], c: "Understand data" },
+                { q: "Histogram represents?", a: ["Trend", "Distribution", "Profit", "Cost"], c: "Distribution" },
+                { q: "Dashboard shows?", a: ["One value", "Multiple KPIs", "One chart", "One table"], c: "Multiple KPIs" },
+                { q: "R function for bar chart?", a: ["barplot()", "cor()", "mean()", "ts()"], c: "barplot()" },
+                { q: "Line chart useful for?", a: ["Monthly revenue", "Product names", "Cities", "Staff"], c: "Monthly revenue" },
+                { q: "Scatter plot shows?", a: ["Categories", "Relationship", "Trend", "Cost"], c: "Relationship" },
+                { q: "Market share chart?", a: ["Pie", "Line", "Scatter", "Bar"], c: "Pie" },
+                { q: "plot() function draws?", a: ["Clean data", "Charts", "Test", "Import"], c: "Charts" },
+                { q: "Bar charts compare?", a: ["Time", "Groups", "Errors", "Growth"], c: "Groups" },
+                { q: "Heatmaps are for?", a: ["Large datasets", "Points", "Small lists", "Print"], c: "Large datasets" },
+                { q: "Visual trends help?", a: ["Strategy", "Cleaning", "Entry", "Printing"], c: "Strategy" },
+                { q: "Visualization turns data into?", a: ["Stories", "Graphs", "Code", "Tables"], c: "Stories" },
+                { q: "Charts are better than tables for?", a: ["Storage", "Understanding", "Coding", "Printing"], c: "Understanding" },
+                { q: "Finding patterns uses?", a: ["Cleaning", "Visualization", "Typing", "Sorting"], c: "Visualization" },
+                { q: "Scatter plots identify?", a: ["Time", "Correlation", "Cleaning", "Logic"], c: "Correlation" },
+                { q: "Reports for managers should be?", a: ["Long tables", "Visual", "Code", "Raw"], c: "Visual" },
+                { q: "R Visualization library?", a: ["ggplot2", "dplyr", "tidyr", "readr"], c: "ggplot2" }
+            ],
+            3: [
+                { q: "T-test compares?", a: ["Two means", "Two profits", "Two charts", "Two indexes"], c: "Two means" },
+                { q: "F-test compares?", a: ["Means", "Variances", "Prices", "Sales"], c: "Variances" },
+                { q: "U test is for data?", a: ["Normal", "Not normal", "Large", "Time"], c: "Not normal" },
+                { q: "Chi-square checks?", a: ["Mean", "Category relationships", "Trend", "Growth"], c: "Category relationships" },
+                { q: "P-value shows?", a: ["Price", "Probability", "Profit", "Plot"], c: "Probability" },
+                { q: "P-value < 0.05 is?", a: ["Random", "Significant", "Wrong", "Zero"], c: "Significant" },
+                { q: "R function for T-test?", a: ["t.test()", "cor()", "cov()", "ts()"], c: "t.test()" },
+                { q: "Null hypothesis means?", a: ["No difference", "Profit", "Trend", "Growth"], c: "No difference" },
+                { q: "Comparing average sales of 2 branches?", a: ["t-test", "Pie chart", "Bar", "Index"], c: "t-test" },
+                { q: "Chi-square for survey data?", a: ["Salary", "Category association", "Time", "Price"], c: "Category association" },
+                { q: "Statistical testing avoids?", a: ["Coding", "Wrong decisions", "Charts", "Data"], c: "Wrong decisions" },
+                { q: "F-test checks variability?", a: ["Yes", "No", "Maybe", "Only Profit"], c: "Yes" },
+                { q: "Alternative hypothesis means?", a: ["No change", "Difference exists", "No data", "No test"], c: "Difference exists" },
+                { q: "Statistical tests reduce?", a: ["Cost", "Risk", "Data", "Charts"], c: "Risk" },
+                { q: "Association test?", a: ["T-test", "Chi-square", "F-test", "U-test"], c: "Chi-square" },
+                { q: "Bank studies loan defaults using?", a: ["T-test", "Chi-square", "Scatter", "Index"], c: "Chi-square" },
+                { q: "Data-driven decisions use?", a: ["Guessing", "Stat tests", "Entry", "Printing"], c: "Stat tests" },
+                { q: "Testing business assumptions?", a: ["Hypothesis test", "Chart", "Sort", "Clean"], c: "Hypothesis test" },
+                { q: "Mann-Whitney is for?", a: ["Means", "Medians/Rank", "Variances", "Trends"], c: "Medians/Rank" },
+                { q: "Standard significance level?", a: ["0.01", "0.05", "0.1", "0.5"], c: "0.05" }
+            ],
+            4: [
+                { q: "Correlation measures?", a: ["Time", "Strength & Direction", "Profit", "Price"], c: "Strength & Direction" },
+                { q: "Covariance measures?", a: ["Direction", "Strength", "Trend", "Index"], c: "Direction" },
+                { q: "Positive correlation means?", a: ["Opposite", "Same direction", "None", "Random"], c: "Same direction" },
+                { q: "Ads and Sales increase together?", a: ["Negative", "Positive", "Zero", "Random"], c: "Positive" },
+                { q: "Correlation range?", a: ["0 to 1", "-1 to +1", "1 to 10", "Any"], c: "-1 to +1" },
+                { q: "Price and Demand relation?", a: ["Positive", "Negative", "Zero", "None"], c: "Negative" },
+                { q: "R function for correlation?", a: ["cor()", "cov()", "mean()", "plot()"], c: "cor()" },
+                { q: "Covariance range?", a: ["Fixed", "Not fixed", "Only pos", "Only neg"], c: "Not fixed" },
+                { q: "Standardized covariance is?", a: ["Mean", "Correlation", "Profit", "Index"], c: "Correlation" },
+                { q: "Scatter plot upward pattern?", a: ["Negative", "Positive", "None", "Error"], c: "Positive" },
+                { q: "Salary and Experience?", a: ["Negative", "Positive", "None", "Random"], c: "Positive" },
+                { q: "Chart for correlation?", a: ["Bar", "Line", "Scatter", "Pie"], c: "Scatter" },
+                { q: "Covariance shows direction only?", a: ["Yes", "No", "Maybe", "Never"], c: "Yes" },
+                { q: "Strength of relationship is?", a: ["Covariance", "Correlation", "Mean", "Sum"], c: "Correlation" },
+                { q: "R function for covariance?", a: ["cor()", "cov()", "sum()", "ts()"], c: "cov()" },
+                { q: "Correlation helps managers?", a: ["Print", "Understand relations", "Clean", "Enter"], c: "Understand relations" },
+                { q: "Gold and Silver relation?", a: ["Negative", "Positive", "None", "Random"], c: "Positive" },
+                { q: "Zero correlation means?", a: ["Strong", "No linear relation", "Perfect", "Inverse"], c: "No linear relation" },
+                { q: "Perfect negative correlation?", a: ["0", "-1", "+1", "0.5"], c: "-1" },
+                { q: "Scatter plot supports?", a: ["Correlation analysis", "Mean", "Index", "Growth"], c: "Correlation analysis" }
+            ],
+            5: [
+                { q: "Time series data collected?", a: ["Once", "Over time", "Randomly", "By group"], c: "Over time" },
+                { q: "Monthly sales is?", a: ["Cross-section", "Time series", "Index", "Ratio"], c: "Time series" },
+                { q: "Trend shows?", a: ["Random", "Long-term movement", "Error", "Index"], c: "Long-term movement" },
+                { q: "Seasonality means?", a: ["Random", "Repeating pattern", "Profit", "Loss"], c: "Repeating pattern" },
+                { q: "Festival sales increase?", a: ["Trend", "Seasonality", "Error", "Noise"], c: "Seasonality" },
+                { q: "Base period index?", a: ["0", "50", "100", "10"], c: "100" },
+                { q: "Index number compares?", a: ["Cities", "Current vs Base", "Staff", "Tools"], c: "Current vs Base" },
+                { q: "R function for time series?", a: ["ts()", "cor()", "cov()", "plot()"], c: "ts()" },
+                { q: "Ice-cream sales in summer?", a: ["Trend", "Seasonality", "Growth", "Noise"], c: "Seasonality" },
+                { q: "Growth rate measures?", a: ["Increase/Decrease", "Profit", "Cost", "Data"], c: "Increase/Decrease" },
+                { q: "Continuous sales rise?", a: ["Seasonality", "Trend", "Error", "Index"], c: "Trend" },
+                { q: "Forecasting uses?", a: ["Time series", "Cleaning", "Print", "Entry"], c: "Time series" },
+                { q: "Index above 100 is?", a: ["Decrease", "Increase", "Flat", "Loss"], c: "Increase" },
+                { q: "Time series help predict future?", a: ["Yes", "No", "Maybe", "Never"], c: "Yes" },
+                { q: "Planning inventory uses?", a: ["Seasonality", "Cleaning", "Test", "Code"], c: "Seasonality" },
+                { q: "Index numbers compare performance?", a: ["Yes", "No", "Sometimes", "Never"], c: "Yes" },
+                { q: "Growth rate of 10% is?", a: ["Loss", "Increase", "Static", "Error"], c: "Increase" },
+                { q: "Gold prices monthly?", a: ["Category", "Time series", "Ratio", "Index"], c: "Time series" },
+                { q: "Long-term direction is?", a: ["Seasonality", "Trend", "Noise", "Cycles"], c: "Trend" },
+                { q: "Time series plots use?", a: ["Bar", "Line chart", "Pie", "Box"], c: "Line chart" }
+            ]
+        };
+
+        function showModules() {
+            studentName = document.getElementById('student-name').value.trim();
+            regNum = document.getElementById('register-num').value.trim();
+            if(!studentName || !regNum) { alert("Please enter both Name and Register Number."); return; }
+            document.getElementById('display-user').innerText = studentName + " (" + regNum + ")";
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('module-screen').classList.remove('hidden');
+        }
+
+        function startModule(id) {
+            cur = 0; pts = 0; time = 600;
+            currentModuleQuestions = allQuestions[id].sort(() => Math.random() - 0.5);
+            document.getElementById('module-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('timer-bar').classList.remove('hidden');
+            document.getElementById('active-mod-name').innerText = "Module " + id;
+            
+            clearInterval(timer);
+            timer = setInterval(() => {
+                time--; let m = Math.floor(time/60), s = time%60;
+                document.getElementById('global-timer').innerText = `${m}:${s<10?'0':''}${s}`;
+                if(time<=0) end();
+            }, 1000);
+            load();
+        }
+
+        function load() {
+            const d = currentModuleQuestions[cur];
+            document.getElementById('q-count').innerText = `${cur+1} / 20`;
+            document.getElementById('question-text').innerText = d.q;
+            const box = document.getElementById('answer-buttons'); box.innerHTML = '';
+            d.a.forEach(o => {
+                const b = document.createElement('button'); b.innerText = o;
+                b.onclick = () => {
+                    const btns = box.querySelectorAll('button'); btns.forEach(x => x.disabled = true);
+                    if(o === d.c) { b.classList.add('correct'); pts++; }
+                    else { b.classList.add('incorrect'); btns.forEach(x => {if(x.innerText === d.c) x.classList.add('correct')}); }
+                    document.getElementById('next-btn').classList.remove('hidden');
+                };
+                box.appendChild(b);
+            });
+            document.getElementById('next-btn').classList.add('hidden');
+        }
+
+        function nextStep() { cur++; if(cur < 20) load(); else end(); }
+
+        function end() {
+            clearInterval(timer);
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('timer-bar').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${pts} / 20`;
+            document.getElementById('sync-text').innerText = "Syncing to Spreadsheet...";
+
+            fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                cache: 'no-cache',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    name: studentName, 
+                    regNum: regNum, // THIS IS THE KEY
+                    score: pts + "/20", 
+                    module: document.getElementById('active-mod-name').innerText 
+                })
+            }).then(() => {
+                document.getElementById('sync-text').innerText = "Saved to Sheet!";
+                document.getElementById('sync-text').style.color = "var(--accent-green)";
+            });
+        }
+
+        function backToModules() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('module-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
